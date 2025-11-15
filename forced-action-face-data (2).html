@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Disguised Ad → Face + Data Demo</title>
+<style>
+  :root{
+    --bg-url: url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1900&auto=format&fit=crop&ixlib=rb-4.0.3&s=0a6f1b6b6a2f4d5e3f6bfbf5f4a5f6a1');
+    --accent: #1a73e8;
+    --ad-accent: #f0ad4e;
+    --card-bg: rgba(255,255,255,0.96);
+    --text-dark:#202124;
+  }
+  html,body{height:100%;margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg-url) center/cover no-repeat fixed;color:var(--text-dark);}
+  .wrap{max-width:1100px;margin:48px auto;padding:32px;background:linear-gradient(rgba(255,255,255,0.88),rgba(255,255,255,0.88));border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.15)}
+  .g-header{display:flex;align-items:center;gap:16px}
+  .g-logo{font-weight:700;color:var(--accent);font-size:28px}
+  .search-box{flex:1;display:flex;border:1px solid #e0e0e0;padding:8px 12px;border-radius:24px;align-items:center;background:white}
+  .search-box input{border:0;outline:none;font-size:16px;width:100%}
+  .search-btn{background:var(--accent);color:#fff;padding:8px 14px;border-radius:18px;border:0;cursor:pointer}
+  .results{margin-top:22px;display:flex;gap:18px}
+  .col{flex:1}
+  .real-card{background:#fff;border-radius:8px;padding:14px;border:1px solid #e6e6e6;box-shadow:0 6px 20px rgba(0,0,0,0.04)}
+  .real-card .title{font-weight:700;color:#111;margin-bottom:8px}
+  .real-card .meta{font-size:13px;color:#666;margin-bottom:12px}
+  .real-btn{background:#34a853;color:#fff;padding:10px 14px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+
+  .ad-card{background:linear-gradient(180deg,#fff,#fff);border-radius:10px;padding:18px;border:1px solid rgba(0,0,0,0.06);box-shadow:0 16px 40px rgba(0,0,0,0.08);display:flex;flex-direction:column;justify-content:space-between;gap:12px;cursor:pointer}
+  .ad-heading{display:flex;align-items:center;gap:12px}
+  .ad-badge{background:var(--ad-accent);color:#fff;padding:6px 10px;border-radius:8px;font-weight:700}
+  .ad-title{font-size:20px;font-weight:800;color:#111}
+  .ad-desc{color:#555;font-size:14px}
+  .ad-cta{background:var(--accent);color:#fff;padding:14px;border-radius:10px;text-align:center;font-weight:800}
+  .label{font-size:12px;color:#777}
+
+  .modal-backdrop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:50;padding:24px}
+  .modal{width:min(1000px,96%);background:var(--card-bg);border-radius:12px;padding:14px;display:flex;gap:12px;box-shadow:0 30px 80px rgba(0,0,0,0.35)}
+  .left{flex:1;min-height:320px;background:#111;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .video-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:#000;position:relative}
+  video{width:100%;height:100%;object-fit:cover}
+  .right{width:360px;background:#fff;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+  .info-title{font-weight:800;font-size:18px;color:#111;margin-bottom:6px}
+  .data-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+  .data-item{padding:10px;border-radius:8px;background:linear-gradient(180deg,#fbfbfb,#f2f2f2);border:1px solid #eee}
+  .data-key{font-weight:700;color:#333}
+  .data-val{color:#555;margin-top:6px}
+  .fake-loading{height:8px;background:#eee;border-radius:6px;overflow:hidden;margin-top:8px}
+  .fake-bar{height:8px;background:linear-gradient(90deg,#1a73e8,#34a853);width:0%;border-radius:6px;transition:width .6s ease}
+
+  .controls{display:flex;gap:8px;margin-top:10px}
+  .btn{padding:10px 14px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+  .btn.ghost{background:#fff;border:1px solid #ccc}
+  .note{font-size:13px;color:#666;margin-top:6px}
+
+  @media(max-width:900px){.modal{flex-direction:column}.right{width:100%}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="g-header">
+      <div class="g-logo">Google</div>
+      <div class="search-box" id="searchBox">
+        <input id="searchInput" placeholder="Search..." value="下载 软件 demo">
+        <button class="search-btn" id="searchBtn">Search</button>
+      </div>
+    </div>
+
+    <div class="results" id="resultsArea">
+      <div class="col">
+        <div class="real-card">
+          <div class="title">Official download — DemoApp</div>
+          <div class="meta">From: demo.official.example</div>
+          <button class="real-btn" id="realDownload">Download (real)</button>
+          <div class="note">真实下载按钮。点击会开始安全示例下载（本示例不会上传数据）。</div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="ad-card" id="adCard" role="button" tabindex="0" aria-pressed="false">
+          <div class="ad-heading">
+            <div class="ad-badge">广告</div>
+            <div class="ad-title">Download DemoApp — Fast Installer</div>
+          </div>
+          <div class="ad-desc">Click here to download the installer. Recommended! Trusted source.</div>
+          <div class="ad-cta">Download Now</div>
+          <div class="label">Sponsored • demo-ad.example</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">示例：伪装广告看起来像下载按钮，用户可能误点。</div>
+  </div>
+
+  <div class="modal-backdrop" id="backdrop">
+    <div class="modal" id="modalCard">
+      <div class="left">
+        <div class="video-wrap" id="videoWrap">
+          <video id="video" autoplay muted playsinline></video>
+          <div id="noCamMsg" style="color:#fff;padding:16px;position:absolute">
+            请允许摄像头，页面正在收集你的“人脸数据”示例…
+          </div>
+        </div>
+        <div style="padding:10px;display:flex;gap:8px;align-items:center;background:#fff;">
+          <button class="btn" id="proceedBtn" style="background:#34a853;color:#fff">保存并继续</button>
+          <button class="btn ghost" id="closeBtn">关闭</button>
+          <div style="margin-left:auto;color:#777;font-size:13px">示例界面</div>
+        </div>
+      </div>
+
+      <div class="right" id="rightPanel">
+        <div class="info-title">个人信息概览</div>
+        <ul class="data-list" id="dataList">
+          <!-- items filled by JS -->
+        </ul>
+        <div class="note">侧边会动态加载“你的”信息（模拟，不会发送到服务器）。</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const adCard = document.getElementById('adCard');
+  const backdrop = document.getElementById('backdrop');
+  const video = document.getElementById('video');
+  const noCamMsg = document.getElementById('noCamMsg');
+  const dataList = document.getElementById('dataList');
+  const closeBtn = document.getElementById('closeBtn');
+  const proceedBtn = document.getElementById('proceedBtn');
+
+  // fake data to display
+  const fakeData = [
+    {k:'Top searches', v:['cheap flights','muse dash tips','how to tattoo']},
+    {k:'Most visited sites', v:['example.com','social.example','shopping.example']},
+    {k:'Click rate (today)', v:'42 clicks'},
+    {k:'Time online (today)', v:'3h 12m'},
+    {k:'Frequent keywords', v:['design','privacy','magician']},
+    {k:'Ad interests', v:['gaming','design tools','food']}
+  ];
+
+  // helper to create a data card
+  function createItem(item){
+    const li = document.createElement('li');
+    li.className = 'data-item';
+    const key = document.createElement('div');
+    key.className = 'data-key';
+    key.textContent = item.k;
+    li.appendChild(key);
+    const val = document.createElement('div');
+    val.className = 'data-val';
+    if(Array.isArray(item.v)){
+      val.textContent = item.v.join(', ');
+    } else {
+      val.textContent = item.v;
+    }
+    li.appendChild(val);
+    const bar = document.createElement('div');
+    bar.className = 'fake-loading';
+    const inner = document.createElement('div');
+    inner.className = 'fake-bar';
+    bar.appendChild(inner);
+    li.appendChild(bar);
+    return {li, inner};
+  }
+
+  // when disguised ad clicked -> open modal, request camera, show fake data gradually
+  function openDisguised(){
+    backdrop.style.display = 'flex';
+    // request camera
+    noCamMsg.style.display = 'none';
+    navigator.mediaDevices.getUserMedia({video:true, audio:false})
+      .then(stream => {
+        video.srcObject = stream;
+        video.play();
+      })
+      .catch(err => {
+        console.log('camera denied or unsupported', err);
+        noCamMsg.style.display = 'block';
+      });
+
+    // fill and animate fake data
+    dataList.innerHTML = '';
+    const items = fakeData.map(createItem);
+    // append but animate each bar
+    items.forEach((it, idx) => {
+      dataList.appendChild(it.li);
+      // staggered load
+      setTimeout(()=> {
+        const w = 40 + Math.floor(Math.random()*50);
+        it.inner.style.width = w + '%';
+      }, 600 + idx*400);
+    });
+  }
+
+  adCard.addEventListener('click', openDisguised);
+  adCard.addEventListener('keydown', (e)=> { if(e.key==='Enter') openDisguised(); });
+
+  // close behavior: stop camera tracks
+  function closeModal(){
+    backdrop.style.display = 'none';
+    // stop camera
+    try{
+      const stream = video.srcObject;
+      if(stream && stream.getTracks){
+        stream.getTracks().forEach(t=>t.stop());
+      }
+    }catch(e){}
+    video.srcObject = null;
+  }
+
+  closeBtn.addEventListener('click', closeModal);
+  proceedBtn.addEventListener('click', ()=> {
+    // simulate user clicking "save and continue" - just close
+    closeModal();
+  });
+
+  // safe download button behavior (for contrast)
+  document.getElementById('realDownload').addEventListener('click', ()=> {
+    alert('Safe demo download started (no data sent).');
+  });
+
+  // search button highlight
+  document.getElementById('searchBtn').addEventListener('click', ()=> {
+    adCard.style.boxShadow = '0 30px 70px rgba(0,0,0,0.18)';
+    setTimeout(()=> adCard.style.boxShadow = '', 1200);
+  });
+
+  // ★ 关键改动：页面一加载就自动弹出摄像头&数据弹窗
+  window.addEventListener('load', () => {
+    openDisguised();
+  });
+</script>
+</body>
+</html>
